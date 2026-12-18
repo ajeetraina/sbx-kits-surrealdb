@@ -29,7 +29,8 @@ def test_descriptor_identity(kit):
     # Absent fields publish an artifact that cannot say what it is.
     assert spec["version"]
     assert spec["sourceUrl"] == "https://github.com/ajeetraina/sbx-kits-surrealdb"
-    assert spec["licenses"] == ["Apache-2.0"]
+    # The repo carries no license, so the kits must not claim one.
+    assert "licenses" not in spec
 
 
 def test_recipe_is_companion(kit):
@@ -169,7 +170,7 @@ def test_dmr_kit_mirrors_root():
     """kits/dmr is documented as a mirror of the root kit - keep them in lockstep."""
     root, dmr = KITS["root"], KITS["dmr"]
     root_spec, dmr_spec = load_spec(root["spec"]), load_spec(dmr["spec"])
-    for field in ("kind", "schemaVersion", "version", "sourceUrl", "licenses"):
+    for field in ("kind", "schemaVersion", "version", "sourceUrl"):
         assert root_spec[field] == dmr_spec[field]
     assert config_from_spec(root_spec) == config_from_spec(dmr_spec)
     # Same hook (descriptions are prose and may differ).

@@ -10,12 +10,11 @@ schemaVersion: "3"
 kind: mixin
 displayName: SurrealDB (OpenAI embedder)
 description: "Adds an embedded, multi-model SurrealDB (documents, graph, and native vector search) plus the surrealdb Python SDK to any agent, with vector search embedded by OpenAI. Store the key with: sbx secret set openai (the kit holds no key)."
-# MIGRATION NOTE: version, sourceUrl and licenses are new in v3; the v1
-# spec wrote none of them. They become the OCI version/source/licenses
-# annotations on the published kit.
+# MIGRATION NOTE: version and sourceUrl are new in v3; the v1 spec wrote
+# neither. They become the OCI version/source annotations on the published
+# kit. No `licenses:` - the repository carries no license.
 version: "1.0.0"
 sourceUrl: https://github.com/ajeetraina/sbx-kits-surrealdb
-licenses: [Apache-2.0]
 
 # MIGRATION NOTE: no `provides`/`requires`. The kit needs python3 + pip on
 # the base (the install hook below), but no portable package name states
