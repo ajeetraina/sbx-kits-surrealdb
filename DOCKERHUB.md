@@ -35,12 +35,12 @@ Local default (DMR). Enable Docker Model Runner and pull the two models on the h
 
 OpenAI. Store the key once with sbx (never on the command line), then run:
 
-    echo "$OPENAI_API_KEY" | sbx secret set -g openai
+    echo "$OPENAI_API_KEY" | sbx secret set openai
     sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:openai claude
 
 Gemini:
 
-    echo "$GOOGLE_API_KEY" | sbx secret set -g google
+    echo "$GOOGLE_API_KEY" | sbx secret set google
     sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:gemini claude
 
 The cloud tags hold no key. The sbx proxy injects it from the stored secret, so the
@@ -55,6 +55,6 @@ matching embedder domain to the sandbox allow list. The store persists on disk a
 `~/.surrealdb/data`. Runnable demos ship under `~/runbooks/` (`travel.py` for
 vector memory, `graph.py` for multi-model graph queries).
 
-Per-provider setup notes, validation details, and the raw `spec.yaml` for each kit
+Per-provider setup notes, validation details, and the v3 descriptor (`<kit>.yaml`) for each kit
 live on GitHub:
 https://github.com/ajeetraina/sbx-kits-surrealdb/tree/main/providers

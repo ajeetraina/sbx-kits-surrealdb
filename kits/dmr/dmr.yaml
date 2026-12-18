@@ -1,0 +1,104 @@
+# syntax=docker/sandbox-kit:3
+# SurrealDB for Docker Sandboxes - Docker Model Runner embedder (:dmr).
+#
+# A MIXIN: layer it onto any agent workload (`sbx run claude --kit ./kits/dmr .`).
+# It carries no entrypoint; the base workload's agent stays in charge and
+# uses SurrealDB from Python.
+#
+# Content (dmr.dockerfile): the demo runbooks under ~/runbooks and
+# the static environment. Behavior (below): the SDK install hook, the
+# seeded config.json, egress, and the agent instructions.
+#
+# This mirrors the default kit at the repo root (surrealdb.yaml). A kit's
+# build context is its own directory, so the runbooks are copied into
+# files/ here; tests/ fail if either copy drifts from the root.
+schemaVersion: "3"
+kind: mixin
+displayName: SurrealDB (Docker Model Runner)
+description: "Adds an embedded, multi-model SurrealDB (documents, graph, and native vector search) plus the surrealdb Python SDK to any agent. Vector search is wired to a local Docker Model Runner embedder. No cloud credentials, no separate database server."
+# MIGRATION NOTE: version, sourceUrl and licenses are new in v3; the v1
+# spec wrote none of them. They become the OCI version/source/licenses
+# annotations on the published kit.
+version: "1.0.0"
+sourceUrl: https://github.com/ajeetraina/sbx-kits-surrealdb
+licenses: [Apache-2.0]
+
+# MIGRATION NOTE: no `provides`/`requires`. The kit needs python3 + pip on
+# the base (the install hook below), but no portable package name states
+# that across every base it composes onto, and an unprovidable `requires`
+# would refuse composition everywhere (SPEC-v3 §5.3).
+
+capabilities:
+  # v1 had one flat allowedDomains list. v3 splits it by phase.
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      # The SDK install hook runs at create, in the install phase.
+      install:
+        allow:
+          - pypi.org
+          - files.pythonhosted.org
+      # Everything v1 allowed stays reachable to the agent at runtime, so the
+      # union of the two phases loses no host.
+      runtime:
+        allow:
+          - pypi.org
+          - files.pythonhosted.org
+          - raw.githubusercontent.com
+          - github.com
+          - release-assets.githubusercontent.com
+          # MIGRATION NOTE: added. The embedder base_url is
+          # host.docker.internal:12434 (Docker Model Runner on the host);
+          # v1 bypassed the proxy with NO_PROXY; v3 cannot (see the recipe). (The root kit also
+          # lists localhost:12434; this one never did.)
+          - host.docker.internal:12434
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        # Kept as a create-time hook rather than baked into the overlay: the
+        # SDK ships a compiled extension and must land in the composed base's
+        # own python3 (whatever minor version that is), which an overlay
+        # built against a different interpreter cannot guarantee.
+        - command: "pip install --break-system-packages 'surrealdb==2.0.0' 'openai>=1.0'"
+          user: "1000"
+          description: "Install the SurrealDB Python SDK (embedded storage engines bundled) plus the OpenAI client for the DMR embedder"
+          # v3 hook environments are deny-by-default; pip reaches PyPI
+          # through the sandbox proxy and trusts its CA via these.
+          env:
+            - HTTP_PROXY
+            - HTTPS_PROXY
+            - NO_PROXY
+            - http_proxy
+            - https_proxy
+            - no_proxy
+            - SSL_CERT_FILE
+            - SSL_CERT_DIR
+            - REQUESTS_CA_BUNDLE
+            - PIP_CERT
+      files:
+        # v1 initFiles with onlyIfMissing: true -> overwrite: false, so a
+        # user's edit to the config is never clobbered.
+        - path: /home/agent/.surrealdb/config.json
+          mode: "0644"
+          overwrite: false
+          content: |
+            {
+              "db": {
+                "url": "surrealkv:///home/agent/.surrealdb/data",
+                "namespace": "sandbox",
+                "database": "memory"
+              },
+              "embedder": {
+                "provider": "openai",
+                "model": "ai/mxbai-embed-large",
+                "base_url": "http://host.docker.internal:12434/engines/v1",
+                "api_key": "dmr",
+                "dims": 1024
+              }
+            }
+
+  # v1 `memory:` -> agent-context@1. A mixin carries contentFile only; the
+  # workload decides which file (CLAUDE.md, AGENTS.md, ...) it lands in.
+  - type: com.docker.sandbox/agent-context@1
+    config:
+      contentFile: ./dmr-context.md

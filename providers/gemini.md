@@ -17,8 +17,8 @@ SurrealDB stays embedded and local; only the embedder moves to Google Gemini.
 and it never enters the sandbox or your shell history:
 
 ```bash
-echo "$GOOGLE_API_KEY" | sbx secret set -g google   # -g = all sandboxes
-# or run `sbx secret set -g google` for an interactive prompt
+echo "$GOOGLE_API_KEY" | sbx secret set google      # stored globally, for all sandboxes
+# or run `sbx secret set google` for an interactive prompt
 ```
 
 ## Run
@@ -26,7 +26,7 @@ echo "$GOOGLE_API_KEY" | sbx secret set -g google   # -g = all sandboxes
 This provider is published as a ready-made image. Store your key, then launch:
 
 ```bash
-echo "$GOOGLE_API_KEY" | sbx secret set -g google
+echo "$GOOGLE_API_KEY" | sbx secret set google
 sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:gemini claude
 ```
 
@@ -38,16 +38,18 @@ sbx run --kit ./kits/gemini claude
 
 ## What the kit contains
 
-Gemini needs two things beyond the OpenAI setup, and `kits/gemini/spec.yaml`
+Gemini needs two things beyond the OpenAI setup, and `kits/gemini/gemini.yaml`
 already handles both:
 
 - It installs the `google-genai` SDK (the `gemini` embedder imports it, and it is
   not otherwise present).
-- It sets a placeholder `GOOGLE_API_KEY`, because the SDK won't send a request
-  without a key present and the proxy only replaces the value on the wire. The
-  real key arrives from the stored `google` secret.
+- It declares the `google` service as a proxy-managed `credential@1`, so the
+  sandbox sees a sentinel in `GOOGLE_API_KEY` (the SDK won't send a request
+  without a key present) and the proxy injects the real key as the
+  `x-goog-api-key` header on requests to the Gemini API. The real key arrives
+  from the stored `google` secret.
 
-It also adds `generativelanguage.googleapis.com` to `allowedDomains` and writes
+It also allows `generativelanguage.googleapis.com` at runtime (`network-policy@1`) and writes
 this `config.json`:
 
 ```json

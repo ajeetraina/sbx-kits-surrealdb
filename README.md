@@ -62,11 +62,11 @@ secret manager; the key is never baked into the kit, and the sbx proxy injects i
 into the sandbox at runtime (`sbx run` has no `-e` flag).
 
 ```console
-echo "$OPENAI_API_KEY" | sbx secret set -g openai   # OpenAI (-g = all sandboxes)
-echo "$GOOGLE_API_KEY" | sbx secret set -g google   # Gemini
+echo "$OPENAI_API_KEY" | sbx secret set openai      # OpenAI (stored globally, for all sandboxes)
+echo "$GOOGLE_API_KEY" | sbx secret set google      # Gemini
 ```
 
-Running `sbx secret set -g openai` (or `-g google`) with no piped value prompts
+Running `sbx secret set openai` (or `google`) with no piped value prompts
 you interactively instead. Confirm it's stored:
 
 ```console
@@ -83,10 +83,10 @@ pick the one matching the secret you stored in step 2:
 sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:latest claude
 
 # OpenAI - store the key and launch in one line
-sbx secret set -g openai && sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:openai claude
+sbx secret set openai && sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:openai claude
 
 # Gemini
-sbx secret set -g google && sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:gemini claude
+sbx secret set google && sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:gemini claude
 ```
 
 Or straight from this repo over git:
@@ -95,7 +95,9 @@ Or straight from this repo over git:
 sbx run --kit "git+https://github.com/ajeetraina/sbx-kits-surrealdb.git" claude
 ```
 
-Or from a local clone (the kit lives at the repo root):
+Or from a local clone (the default kit lives at the repo root as a v3
+descriptor, `surrealdb.yaml`, plus its recipe, `surrealdb.dockerfile`; sbx builds
+it on demand):
 
 ```console
 git clone https://github.com/ajeetraina/sbx-kits-surrealdb.git
@@ -119,7 +121,7 @@ So you can swap `claude` for any of these, for example Codex on OpenAI-backed
 embeddings:
 
 ```console
-sbx secret set -g openai && sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:openai codex
+sbx secret set openai && sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:openai codex
 ```
 
 Note that `gemini` here is an agent (Google's Gemini CLI), unrelated to the
@@ -140,9 +142,11 @@ note - so you can verify it on independent layers.
 !python3 -c "import surrealdb, importlib.metadata as m; print('surrealdb', m.version('surrealdb'))"
 ```
 
-Expect `surrealdb 2.0.0` (the exact pin from this kit's `spec.yaml`).
+Expect `surrealdb 2.0.0` (the exact pin from the install hook in this kit's
+`surrealdb.yaml`).
 
-**4b. The mixin's env vars are present** - declared only in the kit's `spec.yaml`,
+**4b. The mixin's env vars are present** - declared only in the kit's recipe
+(`ENV` in `surrealdb.dockerfile`),
 so they are a fingerprint that the kit (not a manual `pip install`) wired things
 up:
 
@@ -188,9 +192,9 @@ Expect a JSON list including `ai/gemma3` and `ai/mxbai-embed-large`.
 ### 6. Try a runbook
 
 The kit ships runnable demos under `~/runbooks/`. They are plain files under
-[`files/home/runbooks/`](./files/home/runbooks/) in this repo (the
-[sbx-kits-contrib][contrib] `files/home/` convention - everything under it is
-mirrored into `/home/agent/`), **not** hard-coded into `spec.yaml`.
+[`files/home/runbooks/`](./files/home/runbooks/) in this repo, copied into the
+kit's image layer at `/home/agent/runbooks` by `surrealdb.dockerfile` - **not**
+hard-coded into the descriptor.
 
 `travel.py` is a travel assistant that remembers you across separate runs, using
 SurrealDB's native vector search over a local-DMR embedding:
@@ -208,7 +212,9 @@ SurrealDB's native vector search over a local-DMR embedding:
 ```
 
 To add a runbook, drop a `*.py` in `files/home/runbooks/` - it ships
-automatically, no `spec.yaml` change.
+automatically, no descriptor change. Copy it into `kits/dmr/files/home/runbooks/`
+too: each v3 kit builds from its own directory, so the `:dmr` kit carries its own
+copy, and the tests fail if the two drift.
 
 ## Why SurrealDB for agent memory
 

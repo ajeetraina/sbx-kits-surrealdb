@@ -45,13 +45,13 @@ same specs live under [`kits/`](../kits). Pick one, store its key if it's a clou
 provider, and run it:
 
 ```bash
-sbx secret set -g openai            # cloud providers only (or -g google)
+sbx secret set openai               # cloud providers only (or google)
 sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:openai claude
 # or from this repo: sbx run --kit ./kits/openai claude
 ```
 
-No hand-editing of `config.json` or `spec.yaml`. The matching `allowedDomains`,
-install steps, and `config.json` are already baked into each kit. Keys are never
+No hand-editing of `config.json` or the kit descriptors. The matching egress
+rules, credential, install steps, and `config.json` are already baked into each kit. Keys are never
 stored in the kit; the sbx proxy injects them from the stored secret, so they
 never enter the sandbox (`sbx run` has no `-e` flag). Each provider's page has the
 details.

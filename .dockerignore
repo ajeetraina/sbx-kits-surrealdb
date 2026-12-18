@@ -1,0 +1,8 @@
+# The repo root is the default kit's build context. The recipe only needs
+# files/; keep everything else (venvs, tests, docs, the other kits, local
+# secrets) out of the context.
+*
+!files/
+!surrealdb-context.md
+**/__pycache__
+**/*.py[cod]

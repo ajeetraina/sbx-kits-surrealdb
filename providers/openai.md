@@ -18,8 +18,8 @@ proxy injects the key into outbound OpenAI requests and it never enters the
 sandbox, shell history, or `ps`:
 
 ```bash
-echo "$OPENAI_API_KEY" | sbx secret set -g openai   # -g = all sandboxes
-# or run `sbx secret set -g openai` for an interactive prompt
+echo "$OPENAI_API_KEY" | sbx secret set openai      # stored globally, for all sandboxes
+# or run `sbx secret set openai` for an interactive prompt
 ```
 
 ## Run
@@ -27,7 +27,7 @@ echo "$OPENAI_API_KEY" | sbx secret set -g openai   # -g = all sandboxes
 This provider is published as a ready-made image. Store your key, then launch:
 
 ```bash
-echo "$OPENAI_API_KEY" | sbx secret set -g openai
+echo "$OPENAI_API_KEY" | sbx secret set openai
 sbx run --kit docker.io/ajeetraina777/sbx-surrealdb-kits:openai claude
 ```
 
@@ -39,9 +39,12 @@ sbx run --kit ./kits/openai claude
 
 ## What the kit contains
 
-`kits/openai/spec.yaml` already wires everything:
+`kits/openai/openai.yaml` (the v3 descriptor) already wires everything:
 
-- `network.allowedDomains` includes `api.openai.com`.
+- `network-policy@1` allows `api.openai.com` at runtime.
+- `credential@1` declares the `openai` service as proxy-managed: the sandbox
+  sees a sentinel in `OPENAI_API_KEY`, and the proxy injects the real key as
+  the `Authorization` header on requests to `api.openai.com`.
 - `config.json` sets the `openai` embedder with `base_url` pinned to
   `https://api.openai.com/v1` and `dims` 1536:
 

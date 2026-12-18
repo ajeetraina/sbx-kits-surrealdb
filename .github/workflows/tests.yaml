@@ -1,0 +1,45 @@
+name: Tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test deps
+        run: pip install -r tests/requirements.txt
+
+      - name: Run static tests
+        run: pytest -m "not sandbox" -v
+
+  kits:
+    # Builds every v3 kit without exporting it. The kit frontend validates the
+    # descriptor first (a bad field fails in about a second), then solves the
+    # recipe, so this catches both grammar and content errors.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build kits
+        run: |
+          set -euo pipefail
+          docker buildx build . -f surrealdb.yaml --output type=cacheonly
+          for dir in kits/*/; do
+            kit="$(basename "$dir")"
+            (cd "$dir" && docker buildx build . -f "$kit.yaml" --output type=cacheonly)
+          done
